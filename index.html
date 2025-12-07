@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>cbAirlines VR Edition</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Custom Styles for VR/Cyberpunk Feel */
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #050505;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            margin: 0;
+            /* Deep Space Gradient Background */
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            min-height: 100vh;
+        }
+        
+        h1, h2, h3, .brand-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Dynamic Background Canvas */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            /* Canvas is transparent to show body gradient */
+        }
+
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.7), 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .neon-box {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            transition: all 0.3s ease;
+            background: rgba(17, 24, 39, 0.6); /* Slightly more transparent */
+            backdrop-filter: blur(10px);
+        }
+
+        .neon-box:hover {
+            box-shadow: 0 0 30px rgba(168, 85, 247, 0.8);
+            border-color: #d8b4fe;
+            transform: translateY(-5px);
+            background: rgba(17, 24, 39, 0.8);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #00f2ff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Scanline Animation for Terminal */
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scan 3s linear infinite;
+        }
+
+        /* Glitch Animation for Alert */
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+        .glitch-active {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+            color: #ff3333;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090A0F;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #a855f7;
+            border-radius: 4px;
+        }
+
+        /* Toast Notification Style */
+        #cyber-toast {
+            visibility: hidden;
+            min-width: 300px;
+            background-color: rgba(0, 0, 0, 0.9);
+            border-left: 4px solid #ff3333;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.4);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #cyber-toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Dynamic Background -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Custom Alert Box (Hidden by default) -->
+    <div id="cyber-toast">
+        <div class="flex items-center justify-center gap-3">
+            <i data-lucide="alert-triangle" class="text-red-500"></i>
+            <div>
+                <p class="text-xs text-red-400 tracking-widest">SYSTEM ALERT</p>
+                <p id="toast-message" class="text-sm font-bold tracking-wider">COMING SOON (OR IS IT?)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-black/40 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="plane" class="w-8 h-8 text-cyan-400"></i>
+                    <span class="brand-font text-2xl font-bold tracking-wider text-white">cbAIRLINES <span class="text-purple-500 text-lg">VR EDITION</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="#home" class="hover:text-cyan-400 transition px-3 py-2 rounded-md text-lg font-medium text-gray-200">Home</a>
+                        <a href="#destinations" class="hover:text-cyan-400 transition px-3 py-2 rounded-md text-lg font-medium text-gray-200">Destinations</a>
+                        <a href="#advantages" class="hover:text-cyan-400 transition px-3 py-2 rounded-md text-lg font-medium text-gray-200">Advantages</a>
+                        <a href="#contact" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-lg font-bold transition shadow-[0_0_15px_rgba(168,85,247,0.5)]">Book Flight</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative h-screen flex items-center justify-center overflow-hidden">
+        
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto mt-10">
+            <div class="inline-block px-4 py-1 mb-4 border border-cyan-500/50 rounded-full bg-cyan-900/20 text-cyan-300 text-sm tracking-widest uppercase backdrop-blur-sm shadow-[0_0_10px_rgba(0,242,255,0.2)]">
+                Welcome to cbAirlines
+            </div>
+            <h1 class="text-6xl md:text-8xl font-black mb-6 leading-tight drop-shadow-2xl text-white">
+                FLY THE WORLD <br>
+                <span class="gradient-text">FROM YOUR ROOM</span>
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-300 mb-10 max-w-2xl mx-auto drop-shadow-lg">
+                Experience Mars, Atlantis, and the Jurassic Era with cbAirlines. 
+                <span class="text-cyan-400 font-bold">100% Immersive. 100% Safe.</span>
+            </p>
+            <div class="flex flex-col md:flex-row justify-center gap-6">
+                <button onclick="document.getElementById('destinations').scrollIntoView({behavior: 'smooth'})" class="group relative px-8 py-4 bg-black/30 border-2 border-cyan-400 text-cyan-400 font-bold text-xl uppercase tracking-wider overflow-hidden hover:text-white transition duration-300 backdrop-blur-md rounded">
+                    <span class="absolute inset-0 w-full h-full bg-cyan-500 transform -translate-x-full group-hover:translate-x-0 transition duration-300 ease-out"></span>
+                    <span class="relative flex items-center gap-2">Start Flight <i data-lucide="play-circle"></i></span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Destinations Section (Future Forms) -->
+    <section id="destinations" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 relative z-10">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white drop-shadow-lg">OUR <span class="text-purple-500">DESTINATIONS</span></h2>
+                <p class="text-gray-300 text-lg">Choose your reality. Where will you fly next?</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 relative z-10">
+                
+                <!-- Card 1: Mars -->
+                <div class="neon-box rounded-xl overflow-hidden group">
+                    <div class="p-8">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-2xl font-bold text-red-400">THE RED PLANET</h3>
+                            <i data-lucide="rocket" class="text-red-400"></i>
+                        </div>
+                        <p class="text-gray-300 mb-4 italic">"Leave Earth behind with cbAirlines."</p>
+                        <div class="flex justify-around items-center bg-black/40 p-4 rounded-lg border border-white/10">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="rocket" class="w-8 h-8 text-red-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Jetpack Flight</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="star" class="w-8 h-8 text-red-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Space Adventure</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Atlantis -->
+                <div class="neon-box rounded-xl overflow-hidden group">
+                    <div class="p-8">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-2xl font-bold text-cyan-400">ATLANTIS</h3>
+                            <i data-lucide="waves" class="text-cyan-400"></i>
+                        </div>
+                        <p class="text-gray-300 mb-4 italic">"Dive deep without getting wet."</p>
+                        <div class="flex justify-around items-center bg-black/40 p-4 rounded-lg border border-white/10">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="fish" class="w-8 h-8 text-cyan-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Swim with Sharks</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="map" class="w-8 h-8 text-cyan-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Explore Temples</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Jurassic -->
+                <div class="neon-box rounded-xl overflow-hidden group">
+                    <div class="p-8">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-2xl font-bold text-green-400">JURASSIC SAFARI</h3>
+                            <i data-lucide="paw-print" class="text-green-400"></i>
+                        </div>
+                        <p class="text-gray-300 mb-4 italic">"Back to the age of dinosaurs."</p>
+                        <div class="flex justify-around items-center bg-black/40 p-4 rounded-lg border border-white/10">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="bone" class="w-8 h-8 text-green-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Feed T-Rex</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="shield" class="w-8 h-8 text-green-400 mb-2"></i>
+                                <span class="text-sm text-gray-400">Stay Safe</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Advantages Section (First Conditional) -->
+    <section id="advantages" class="py-24 relative overflow-hidden">
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex flex-col md:flex-row items-center gap-16">
+                
+                <!-- Left Column: Advantages List -->
+                <div class="w-full md:w-1/2 bg-gray-900/40 backdrop-blur-md p-8 rounded-2xl border border-white/10 shadow-2xl">
+                    <h2 class="text-4xl md:text-5xl font-bold mb-8 text-white">WHY CHOOSE <span class="gradient-text">cbAIRLINES?</span></h2>
+                    
+                    <div class="space-y-8">
+                        <!-- Conditional 1 -->
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-12 h-12 rounded-full bg-cyan-900/30 flex items-center justify-center border border-cyan-500/50 shadow-[0_0_15px_rgba(0,255,255,0.2)]">
+                                <i data-lucide="wallet" class="text-cyan-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold text-white mb-2">It is Cheap</h4>
+                                <p class="text-gray-300 border-l-4 border-cyan-500 pl-4 py-2 bg-black/30 rounded-r">
+                                    "If you choose cbAirlines VR, you will save a lot of money."
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Conditional 2 -->
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-12 h-12 rounded-full bg-purple-900/30 flex items-center justify-center border border-purple-500/50 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
+                                <i data-lucide="shield-check" class="text-purple-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold text-white mb-2">It is Safe</h4>
+                                <p class="text-gray-300 border-l-4 border-purple-500 pl-4 py-2 bg-black/30 rounded-r">
+                                    "If a dinosaur attacks you, you won't get hurt."
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Conditional 3 -->
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-12 h-12 rounded-full bg-green-900/30 flex items-center justify-center border border-green-500/50 shadow-[0_0_15px_rgba(34,197,94,0.2)]">
+                                <i data-lucide="zap" class="text-green-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold text-white mb-2">It is Fast</h4>
+                                <p class="text-gray-300 border-l-4 border-green-500 pl-4 py-2 bg-black/30 rounded-r">
+                                    "If you want to visit Mars, it will take only 1 second."
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Representation (Holographic Terminal) -->
+                <div class="w-full md:w-1/2 flex justify-center">
+                    <!-- Holographic Box Container -->
+                    <div class="relative w-full max-w-md bg-black/60 backdrop-blur-xl border border-cyan-500/30 rounded-lg p-10 shadow-[0_0_60px_rgba(0,255,255,0.1)] overflow-hidden">
+                        
+                        <!-- Scanning Line Animation -->
+                        <div class="absolute top-0 left-0 w-full h-1 bg-cyan-400/50 shadow-[0_0_20px_#00f2ff] animate-scan z-20"></div>
+                        
+                        <!-- Decorative Corners -->
+                        <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-400"></div>
+                        <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-400"></div>
+                        <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-400"></div>
+                        <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-400"></div>
+
+                        <!-- Content -->
+                        <div class="text-center space-y-4 font-mono z-10 relative">
+                            <div class="mb-6 flex justify-center">
+                                <div class="w-16 h-16 rounded-full border-2 border-cyan-500/50 flex items-center justify-center animate-pulse bg-black/40">
+                                    <i data-lucide="cpu" class="w-8 h-8 text-cyan-400"></i>
+                                </div>
+                            </div>
+                            <p class="text-cyan-400 text-sm tracking-widest border-b border-cyan-500/20 pb-2">> SYSTEM LOG</p>
+                            <div class="text-left pl-4 space-y-2 text-green-400 text-sm md:text-base font-bold">
+                                <p class="typing-effect">> SYSTEM STATUS: <span class="text-cyan-300">ONLINE</span></p>
+                                <p class="typing-effect delay-100">> FLIGHT: <span class="text-purple-300">cbAIRLINES VR-01</span></p>
+                                <p class="typing-effect delay-200">> DESTINATION: <span class="animate-pulse text-yellow-300">SELECTING...</span></p>
+                                <p class="text-xs text-gray-500 mt-4">> CONNECTION SECURE</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-black/80 backdrop-blur-md border-t border-white/10 py-12 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <h2 class="brand-font text-3xl font-bold text-white mb-6">cbAIRLINES <span class="text-purple-500 text-xl">VR EDITION</span></h2>
+            <div class="flex justify-center gap-8 mb-8">
+                <!-- Broken Links (href="#") will trigger the JS function -->
+                <a href="#" class="text-gray-400 hover:text-cyan-400 transition transform hover:scale-110"><i data-lucide="instagram"></i></a>
+                <a href="#" class="text-gray-400 hover:text-cyan-400 transition transform hover:scale-110"><i data-lucide="twitter"></i></a>
+                <a href="#" class="text-gray-400 hover:text-cyan-400 transition transform hover:scale-110"><i data-lucide="youtube"></i></a>
+            </div>
+            <p class="text-gray-700 text-xs mt-8">© 2025 cbAirlines VR Edition. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Initialize Icons & Starfield Script -->
+    <script>
+        lucide.createIcons();
+
+        // Dynamic Starfield Background Script
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let stars = [];
+        const numStars = 400; // Increased star count
+        const speed = 1.5; // Slightly slower for better depth feel
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Star {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = (Math.random() - 0.5) * width;
+                this.y = (Math.random() - 0.5) * height;
+                this.z = Math.random() * width;
+                this.pz = this.z; // Previous z
+            }
+
+            update() {
+                this.z -= speed;
+                if (this.z <= 0) {
+                    this.reset();
+                    this.z = width;
+                    this.pz = this.z;
+                }
+            }
+
+            draw() {
+                const sx = (this.x / this.z) * width + width / 2;
+                const sy = (this.y / this.z) * height + height / 2;
+
+                const px = (this.x / this.pz) * width + width / 2;
+                const py = (this.y / this.pz) * height + height / 2;
+
+                this.pz = this.z;
+
+                if (sx < 0 || sx > width || sy < 0 || sy > height) return;
+
+                const size = (1 - this.z / width) * 2.5;
+                const opacity = 1 - this.z / width;
+                
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(220, 240, 255, ${opacity})`;
+                ctx.lineWidth = size;
+                ctx.moveTo(px, py);
+                ctx.lineTo(sx, sy);
+                ctx.stroke();
+            }
+        }
+
+        for (let i = 0; i < numStars; i++) {
+            stars.push(new Star());
+        }
+
+        function animate() {
+            // Clear canvas to let CSS gradient show through
+            ctx.clearRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // --------------------------------------------------------
+        // "BROKEN LINK" HANDLER (COMING SOON OR IS IT?)
+        // --------------------------------------------------------
+        
+        const toast = document.getElementById('cyber-toast');
+        const toastMsg = document.getElementById('toast-message');
+
+        // Select all links with href="#"
+        const brokenLinks = document.querySelectorAll('a[href="#"]');
+
+        brokenLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showSystemAlert();
+            });
+        });
+
+        function showSystemAlert() {
+            // Add visible class
+            toast.className = "show";
+            
+            // Add Glitch Effect to text
+            toastMsg.classList.add('glitch-active');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                toast.className = "";
+                toastMsg.classList.remove('glitch-active');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
